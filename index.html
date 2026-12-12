@@ -1,0 +1,121 @@
+<!doctype html>
+<html lang="ja">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="theme-color" content="#101820">
+<title>救援物資ガチャシミュレーター</title>
+<style>
+:root{--bg:#101820;--panel:#172631;--line:#35505d;--muted:#9bb0b9;--white:#f4f7f8;--purple:#b77aff;--orange:#ff9b48;--gold:#ffd45a;--hall:#65e8df}
+*{box-sizing:border-box}body{margin:0;background:radial-gradient(ellipse at 50% -15%,#35505d 0,#172631 38%,#0b1118 100%);color:var(--white);font-family:system-ui,-apple-system,"Noto Sans JP",sans-serif;min-height:100vh}
+header{padding:14px 20px;border-bottom:1px solid #45606b;background:#0c141bdc;display:flex;justify-content:space-between;align-items:center;gap:12px;position:sticky;top:0;z-index:5;backdrop-filter:blur(10px)}
+.brand{font-weight:900;letter-spacing:.08em}.brand small{display:block;color:#9fb4bc;font-size:10px;letter-spacing:.18em}.stats{display:flex;gap:8px;flex-wrap:wrap}.pill{border:1px solid #45606b;background:#1a2b35;padding:7px 11px;border-radius:99px;font-size:12px;color:#cfe0e5}
+main{max-width:1180px;margin:auto;padding:18px 16px 60px}.tabs{display:flex;gap:8px;margin:6px 0 16px}.tab{border:1px solid var(--line);background:#172630;color:#b8c9cf;padding:10px 18px;border-radius:9px;font-weight:800;cursor:pointer}.tab.active{background:#d4e1e4;color:#15232a}
+.hero{display:grid;grid-template-columns:minmax(0,1.15fr) minmax(280px,.85fr);gap:16px}.stage,.side,.section{background:linear-gradient(145deg,#203541,#13212a);border:1px solid #45616d;border-radius:16px;box-shadow:0 18px 45px #0005}
+.stage{min-height:430px;position:relative;overflow:hidden;display:flex;flex-direction:column;align-items:center;justify-content:space-between;padding:20px}
+.stage:before{content:"";position:absolute;inset:0;background:linear-gradient(transparent 70%,#7da3ad12),repeating-linear-gradient(0deg,transparent 0 39px,#a9c2c912 40px),repeating-linear-gradient(90deg,transparent 0 39px,#a9c2c912 40px);pointer-events:none}
+.stagehead{z-index:1;text-align:center}.eyebrow{font-size:11px;letter-spacing:.25em;color:#a9c0c8}.stage h1{font-size:clamp(22px,4vw,34px);margin:4px 0;text-shadow:0 3px 12px #000}.stage p{margin:0;color:#a9bbc1;font-size:12px}
+.sky{position:relative;z-index:1;width:100%;height:230px;display:flex;align-items:center;justify-content:center;perspective:700px}
+.crate{width:170px;height:132px;position:relative;transform:rotateX(7deg);filter:drop-shadow(0 18px 14px #0009);transition:transform .5s}
+.crate .lid{height:30px;background:linear-gradient(#e6b64f,#98672c);border:4px solid #4c3b24;position:absolute;top:0;width:100%;transform:skewY(-3deg);z-index:2}
+.crate .body{position:absolute;top:24px;height:108px;width:100%;background:linear-gradient(90deg,#a86c2c,#e2ad4c 20%,#98602a 50%,#d99d3f 80%,#7b4d25);border:5px solid #49351f}
+.crate .stripe{position:absolute;left:48%;top:0;height:100%;width:14px;background:#e6d28a;border-left:3px solid #604a2c;border-right:3px solid #604a2c}
+.crate .mark{position:absolute;top:54px;left:0;width:100%;text-align:center;color:#fff0b2;font-weight:1000;font-size:21px;text-shadow:0 2px #65431e;z-index:2}
+.parachute{position:absolute;top:-65px;width:190px;height:82px;border-radius:100% 100% 12% 12%;background:repeating-linear-gradient(90deg,#d8e4df 0 30px,#a94d3d 30px 60px);clip-path:ellipse(50% 50% at 50% 50%);opacity:0;transition:opacity .4s}
+.rope{position:absolute;top:8px;width:125px;height:65px;border-left:1px solid #ddd;border-right:1px solid #ddd;opacity:0}
+.reticle{position:absolute;width:120px;height:120px;border:2px solid #dffaffaa;border-radius:50%;z-index:3;opacity:0;transition:opacity .3s}
+.reticle:before,.reticle:after{content:"";position:absolute;background:#dffaffaa}.reticle:before{width:150px;height:2px;left:-17px;top:58px}.reticle:after{height:150px;width:2px;top:-17px;left:58px}
+.flash{position:absolute;inset:0;background:#fff;opacity:0;pointer-events:none;z-index:4}
+.stage.drop .parachute,.stage.drop .rope{opacity:1}.stage.drop .crate{animation:drop 1.4s cubic-bezier(.2,.8,.3,1) both}.stage.aim .reticle{opacity:1;animation:pulse 1s infinite}.stage.shoot .flash{animation:flash .22s}.stage.open .crate{transform:rotateX(-65deg) translateY(12px);filter:drop-shadow(0 0 35px var(--glow,#fff))}
+@keyframes drop{0%{transform:translateY(-280px) rotate(15deg)}75%{transform:translateY(10px) rotate(-3deg)}100%{transform:translateY(0) rotateX(7deg)}}
+@keyframes pulse{50%{transform:scale(1.08);opacity:.5}}@keyframes flash{0%{opacity:0}25%{opacity:.9}100%{opacity:0}}
+.controls{z-index:1;width:100%;display:flex;gap:9px;justify-content:center;flex-wrap:wrap}.btn{border:0;border-radius:9px;padding:13px 18px;font-weight:900;cursor:pointer;transition:.15s;min-width:104px}.btn:active{transform:scale(.97)}.btn:disabled{opacity:.45;cursor:wait}.primary{background:linear-gradient(#ffe18a,#d38c31);color:#33220b;box-shadow:0 4px 0 #805321}.secondary{background:#dce7e9;color:#1b2a31}.darkbtn{background:#263d49;color:#dce9ed;border:1px solid #58717b}
+.side{padding:18px;display:flex;flex-direction:column;gap:14px}.side h2,.section h2{font-size:16px;margin:0}.rategrid{display:grid;grid-template-columns:1fr 1fr;gap:8px}.rate{padding:10px;border-radius:9px;background:#0e1920;border:1px solid #3d535e;font-size:12px}.rate b{display:block;font-size:19px}.purple{color:var(--purple)}.orange{color:var(--orange)}.gold{color:var(--gold)}.hall{color:var(--hall)}.notice{font-size:11px;color:#a9bbc1;line-height:1.7;background:#101b22;padding:10px;border-radius:8px}
+.result{border:1px solid #4d6873;background:#0e1a22;border-radius:12px;padding:12px;min-height:118px;display:flex;align-items:center;gap:12px}.result .thumb{width:90px;height:90px;flex-shrink:0}.result strong{display:block;font-size:15px}.result small{color:#9fb4bc}.result.empty{justify-content:center;color:#80959e;text-align:center}
+.section{margin-top:16px;padding:18px}.sectionhead{display:flex;justify-content:space-between;align-items:center;gap:10px;margin-bottom:12px}.filters{display:flex;gap:6px;flex-wrap:wrap}.filter{background:#10202a;color:#b9cbd1;border:1px solid #405b67;border-radius:99px;padding:6px 10px;font-size:11px;cursor:pointer}.filter.active{background:#d7e3e6;color:#15232a}
+.grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(145px,1fr));gap:10px}.item{border:1px solid #405965;border-radius:11px;background:#101d25;padding:10px;min-width:0;position:relative}.item .art{width:100%;aspect-ratio:1.15;display:block;margin-bottom:7px}.item b{font-size:12px;display:block;line-height:1.4}.item small{font-size:10px;color:#a4b7be}.item .rarity{font-size:10px;font-weight:900;margin-top:5px}.count{position:absolute;right:8px;top:8px;background:#081118d9;border-radius:99px;padding:3px 7px;font-size:10px}
+#collectionView{display:none}.emptytext{color:#9eb0b8;padding:24px;text-align:center}
+.modal{position:fixed;inset:0;background:#02080de8;z-index:20;display:none;align-items:center;justify-content:center;padding:18px}.modal.show{display:flex}.modalbox{width:min(560px,100%);text-align:center;position:relative}.modalbox h2{letter-spacing:.12em;text-shadow:0 0 22px var(--glow)}.revealart{width:min(270px,65vw);margin:8px auto;filter:drop-shadow(0 0 30px var(--glow));animation:reveal .6s cubic-bezier(.2,.8,.2,1)}@keyframes reveal{from{transform:scale(.25) rotate(-12deg);opacity:0}to{transform:scale(1);opacity:1}}
+.revealname{font-size:23px;font-weight:1000}.revealmeta{color:#b9c9ce;font-size:12px}.modalactions{display:flex;justify-content:center;gap:8px;margin-top:18px}.allresults{max-height:38vh;overflow:auto;display:grid;grid-template-columns:repeat(5,1fr);gap:6px;margin-top:12px}.mini{background:#14232c;border:1px solid #3a525e;border-radius:7px;padding:5px;font-size:10px}.mini svg{width:100%;display:block}.footer{text-align:center;color:#6f858e;font-size:10px;padding:24px}
+@media(max-width:760px){header{align-items:flex-start;flex-direction:column}.hero{grid-template-columns:1fr}.stage{min-height:410px}.side{order:2}.grid{grid-template-columns:repeat(2,minmax(0,1fr))}.allresults{grid-template-columns:repeat(4,1fr)}main{padding:12px 10px 40px}}
+</style>
+</head>
+<body>
+<header><div class="brand">救援物資ガチャ <small>COLLAB COLLECTION SIMULATOR / FAN MADE</small></div><div class="stats"><span class="pill">累計 <b id="total">0</b> 回</span><span class="pill">所持アイテム <b id="owned">0</b> 種</span></div></header>
+<main>
+<div class="tabs"><button class="tab active" data-tab="gacha">ガチャ</button><button class="tab" data-tab="collection">図鑑・コレクション</button></div>
+<section id="gachaView">
+<div class="hero">
+<div class="stage" id="stage">
+<div class="stagehead"><div class="eyebrow">SUPPLY DROP SYSTEM</div><h1>救援物資投下区域</h1><p>空から届く物資を撃ち抜け。</p></div>
+<div class="sky"><div class="parachute"></div><div class="rope"></div><div class="crate"><div class="lid"></div><div class="body"><div class="stripe"></div></div><div class="mark">補給</div></div><div class="reticle"></div></div><div class="flash"></div>
+<div class="controls"><button class="btn primary" data-pull="1">1回引く</button><button class="btn secondary" data-pull="10">10連</button><button class="btn darkbtn" data-pull="100">100連</button></div>
+</div>
+<aside class="side"><h2>提供割合（シミュレーター設定）</h2><div class="rategrid">
+<div class="rate"><span class="purple">紫枠</span><b>65.0%</b></div><div class="rate"><span class="orange">オレンジ枠</span><b>25.0%</b></div><div class="rate"><span class="gold">金枠</span><b>9.0%</b></div><div class="rate"><span class="hall">殿堂</span><b>1.0%</b></div></div>
+<div class="notice">※非公式ファンメイドのガチャシミュレーターです。コラボ名・アイテム名・画像は雰囲気を楽しむための仮データ／オリジナル仮画像で、公式素材・公式提供割合ではありません。</div>
+<h2>最新の獲得アイテム</h2><div class="result empty" id="lastResult">まだガチャを引いていません</div>
+<div style="display:flex;gap:8px"><button class="btn darkbtn" id="soundBtn">効果音 ON</button><button class="btn darkbtn" id="resetBtn">データ初期化</button></div>
+</aside></div>
+<div class="section"><div class="sectionhead"><h2>今回のピックアップ</h2><span class="pill">全 <b id="catalogCount">0</b> アイテム</span></div><div class="grid" id="featured"></div></div>
+</section>
+<section id="collectionView">
+<div class="section"><div class="sectionhead"><h2>獲得コレクション</h2><div class="filters" id="filters"><button class="filter active" data-filter="all">すべて</button><button class="filter" data-filter="紫">紫</button><button class="filter" data-filter="オレンジ">オレンジ</button><button class="filter" data-filter="金">金</button><button class="filter" data-filter="殿堂">殿堂</button></div></div><div class="grid" id="collection"></div><div class="emptytext" id="emptyCollection">まだ獲得アイテムがありません。ガチャに挑戦しよう！</div></div>
+<div class="section"><div class="sectionhead"><h2>全アイテム図鑑</h2><span class="pill">未獲得も表示</span></div><div class="grid" id="catalog"></div></div>
+</section>
+<div class="footer">KOYA SUPPLY DROP SIMULATOR · FAN MADE · データはこのブラウザ内に保存されます</div>
+</main>
+<div class="modal" id="modal"><div class="modalbox" id="modalbox"><div class="eyebrow">SUPPLY DROP RESULT</div><h2 id="revealRarity">ITEM ACQUIRED</h2><div id="revealArt" class="revealart"></div><div class="revealname" id="revealName"></div><div class="revealmeta" id="revealMeta"></div><div class="allresults" id="allresults"></div><div class="modalactions"><button class="btn primary" id="closeModal">閉じる</button><button class="btn secondary" id="againBtn">もう一度</button></div></div></div>
+<script>
+const items = [
+{id:"w1",name:"クロスファイア・ライフル",type:"武器スキン",collab:"架空：ネオン作戦",rarity:"紫",shape:"gun",c1:"#9b75dc",c2:"#342b62"},
+{id:"w2",name:"蒼炎タクティカル",type:"武器スキン",collab:"架空：蒼炎伝説",rarity:"紫",shape:"gun",c1:"#8b9cff",c2:"#344a82"},
+{id:"c1",name:"ストリート・ライダー",type:"衣装",collab:"架空：都市伝説",rarity:"紫",shape:"person",c1:"#a77ce0",c2:"#513b77"},
+{id:"v1",name:"ダストバギー",type:"車両スキン",collab:"架空：荒野レーサーズ",rarity:"紫",shape:"car",c1:"#a987d9",c2:"#59427b"},
+{id:"w3",name:"ブレイズ・ショットガン",type:"武器スキン",collab:"架空：灼熱戦線",rarity:"オレンジ",shape:"gun",c1:"#ffad57",c2:"#8b4524"},
+{id:"c2",name:"紅蓮の剣士",type:"衣装",collab:"架空：紅蓮クロニクル",rarity:"オレンジ",shape:"person",c1:"#ff9c55",c2:"#8e3c2d"},
+{id:"v2",name:"サンダーホーク",type:"車両スキン",collab:"架空：雷鳴計画",rarity:"オレンジ",shape:"car",c1:"#ffb65c",c2:"#7c4c24"},
+{id:"w4",name:"零式・ドラゴン",type:"武器スキン",collab:"架空：龍魂覚醒",rarity:"金",shape:"gun",c1:"#ffe27b",c2:"#9b6a21"},
+{id:"c3",name:"黄金の守護者",type:"衣装",collab:"架空：王者の帰還",rarity:"金",shape:"person",c1:"#ffe37d",c2:"#8d681d"},
+{id:"v3",name:"フェニックスGT",type:"車両スキン",collab:"架空：神話ドライブ",rarity:"金",shape:"car",c1:"#ffdc65",c2:"#96601d"},
+{id:"w5",name:"殿堂・天穹の裁定",type:"武器スキン",collab:"架空：天穹プロジェクト",rarity:"殿堂",shape:"gun",c1:"#8bfff2",c2:"#265f73"},
+{id:"c4",name:"殿堂・星詠みの女王",type:"衣装",collab:"架空：星詠み計画",rarity:"殿堂",shape:"person",c1:"#9afff0",c2:"#365c8e"},
+{id:"v4",name:"殿堂・銀河巡洋車",type:"車両スキン",collab:"架空：銀河航路",rarity:"殿堂",shape:"car",c1:"#91e8ff",c2:"#315c91"}
+];
+const rarityClass={"紫":"purple","オレンジ":"orange","金":"gold","殿堂":"hall"};
+const rarityColor={"紫":"#b77aff","オレンジ":"#ff9b48","金":"#ffd45a","殿堂":"#65e8df"};
+function art(item,small=false){let s=item.shape, c=item.c1,d=item.c2,inner="";
+if(s==="gun")inner=`<path d="M18 75h22l13-12h61v13H65l-8 9H43l-6-7H18z" fill="${c}" stroke="${d}" stroke-width="5"/><path d="M55 63l9-17h30l10 17M77 76l-4 23h15l9-23" fill="${d}" stroke="${c}" stroke-width="4"/><path d="M25 70h20M72 54h27" stroke="#fff" stroke-width="3" opacity=".65"/>`;
+if(s==="person")inner=`<circle cx="75" cy="30" r="17" fill="${c}" stroke="${d}" stroke-width="5"/><path d="M47 115l5-45 23-13 23 13 7 45z" fill="${c}" stroke="${d}" stroke-width="5"/><path d="M52 76L29 111M98 76l23 35" stroke="${c}" stroke-width="12" stroke-linecap="round"/><path d="M64 78h23" stroke="#fff" stroke-width="4" opacity=".7"/>`;
+if(s==="car")inner=`<path d="M24 83l9-25q3-8 13-8h50q8 0 13 9l13 24v17H24z" fill="${c}" stroke="${d}" stroke-width="5"/><path d="M45 55l-8 25h68L93 55z" fill="${d}" stroke="${c}" stroke-width="4"/><circle cx="45" cy="101" r="12" fill="#101b22" stroke="${c}" stroke-width="6"/><circle cx="103" cy="101" r="12" fill="#101b22" stroke="${c}" stroke-width="6"/>`;
+return `<svg class="${small?'':'art'}" viewBox="0 0 150 135" role="img" aria-label="仮画像"><defs><linearGradient id="g${item.id}" x2="1" y2="1"><stop stop-color="${c}"/><stop offset="1" stop-color="${d}"/></linearGradient></defs><rect x="3" y="3" width="144" height="129" rx="14" fill="#152630" stroke="${c}" stroke-width="2"/><circle cx="75" cy="65" r="48" fill="url(#g${item.id})" opacity=".13"/><path d="M12 113L138 20" stroke="${c}" opacity=".15" stroke-width="12"/>${inner}<text x="75" y="127" text-anchor="middle" fill="${c}" font-size="8" font-weight="900">FAN MADE ART</text></svg>`}
+let state={total:0,inventory:{},sound:true}, currentFilter="all",lastBatch=1;
+try{const saved=JSON.parse(localStorage.getItem("koyaGachaSave")||"null");if(saved&&saved.inventory)state={...state,...saved}}catch(e){}
+const $=id=>document.getElementById(id);
+function save(){try{localStorage.setItem("koyaGachaSave",JSON.stringify(state))}catch(e){}}
+function updateStats(){$("total").textContent=state.total.toLocaleString();$("owned").textContent=Object.keys(state.inventory).filter(k=>state.inventory[k]>0).length}
+function card(item,count){return `<article class="item" style="border-color:${rarityColor[item.rarity]}55">${count?`<span class="count">×${count}</span>`:""}${art(item)}<b>${item.name}</b><small>${item.type} · ${item.collab}</small><div class="rarity ${rarityClass[item.rarity]}">${item.rarity}枠</div></article>`}
+function render(){updateStats();$("catalogCount").textContent=items.length;$("featured").innerHTML=items.filter(x=>x.rarity!=="紫").slice(0,6).map(x=>card(x,state.inventory[x.id]||0)).join("");$("catalog").innerHTML=items.map(x=>card(x,state.inventory[x.id]||0)).join("");let owned=items.filter(x=>(state.inventory[x.id]||0)>0&&(currentFilter==="all"||x.rarity===currentFilter));$("collection").innerHTML=owned.map(x=>card(x,state.inventory[x.id])).join("");$("emptyCollection").style.display=owned.length?"none":"block"}
+function choose(){let r=Math.random()*100;let rarity=r<1?"殿堂":r<10?"金":r<35?"オレンジ":"紫";let pool=items.filter(x=>x.rarity===rarity);return pool[Math.floor(Math.random()*pool.length)]}
+let audioCtx=null;
+function sound(type){if(!state.sound)return;try{audioCtx=audioCtx||new (window.AudioContext||window.webkitAudioContext)();let o=audioCtx.createOscillator(),g=audioCtx.createGain();o.connect(g);g.connect(audioCtx.destination);let now=audioCtx.currentTime;let f=type==="shot"?160:type==="rare"?880:type==="drop"?110:420;o.frequency.setValueAtTime(f,now);o.frequency.exponentialRampToValueAtTime(type==="rare"?1400:70,now+.22);g.gain.setValueAtTime(.12,now);g.gain.exponentialRampToValueAtTime(.001,now+.25);o.start(now);o.stop(now+.26)}catch(e){}}
+let busy=false;
+const wait=ms=>new Promise(r=>setTimeout(r,ms));
+async function pull(n){if(busy)return;busy=true;lastBatch=n;document.querySelectorAll("[data-pull]").forEach(b=>b.disabled=true);
+let stage=$("stage");stage.className="stage drop";sound("drop");await wait(900);stage.className="stage aim";await wait(450);stage.className="stage shoot";sound("shot");await wait(250);stage.className="stage open";
+let results=[];for(let i=0;i<n;i++){let it=choose();results.push(it);state.inventory[it.id]=(state.inventory[it.id]||0)+1}
+state.total+=n;save();render();await wait(450);
+let best=results.reduce((a,b)=>["紫","オレンジ","金","殿堂"].indexOf(a.rarity)>["紫","オレンジ","金","殿堂"].indexOf(b.rarity)?a:b);
+if(n===1)best=results[0];let glow=rarityColor[best.rarity];$("modalbox").style.setProperty("--glow",glow);$("modalbox").style.setProperty("--glow",glow);$("revealRarity").className=rarityClass[best.rarity];$("revealRarity").textContent=best.rarity==="殿堂"?"★ 殿堂級・SPECIAL DROP ★":best.rarity+" RARITY";$("revealArt").innerHTML=art(best);$("revealName").textContent=best.name;$("revealMeta").textContent=`${best.type} ／ ${best.collab} ／ ${n}回分の結果`;
+$("allresults").innerHTML=n>1?results.map(x=>`<div class="mini" style="border-color:${rarityColor[x.rarity]}">${art(x,true)}<span class="${rarityClass[x.rarity]}">${x.rarity}</span><br>${x.name}</div>`).join(""):"";
+$("modal").classList.add("show");$("lastResult").className="result";$("lastResult").innerHTML=`<div class="thumb">${art(best,true)}</div><div><strong class="${rarityClass[best.rarity]}">${best.name}</strong><small>${best.rarity}枠 · ${best.type}</small></div>`;
+stage.className="stage";busy=false;document.querySelectorAll("[data-pull]").forEach(b=>b.disabled=false)}
+document.querySelectorAll("[data-pull]").forEach(b=>b.addEventListener("click",()=>pull(Number(b.dataset.pull))));
+document.querySelectorAll(".tab").forEach(b=>b.addEventListener("click",()=>{document.querySelectorAll(".tab").forEach(x=>x.classList.toggle("active",x===b));let c=b.dataset.tab==="gacha";$("gachaView").style.display=c?"block":"none";$("collectionView").style.display=c?"none":"block"}));
+document.querySelectorAll(".filter").forEach(b=>b.addEventListener("click",()=>{currentFilter=b.dataset.filter;document.querySelectorAll(".filter").forEach(x=>x.classList.toggle("active",x===b));render()}));
+$("closeModal").onclick=()=>$("modal").classList.remove("show");$("againBtn").onclick=()=>{$("modal").classList.remove("show");pull(lastBatch)};
+$("soundBtn").onclick=()=>{state.sound=!state.sound;$("soundBtn").textContent="効果音 "+(state.sound?"ON":"OFF");save()};
+$("resetBtn").onclick=()=>{if(confirm("累計回数と獲得コレクションを初期化しますか？")){state.total=0;state.inventory={};save();render();$("lastResult").className="result empty";$("lastResult").textContent="まだガチャを引いていません"}};
+$("soundBtn").textContent="効果音 "+(state.sound?"ON":"OFF");render();
+</script>
+</body></html>
